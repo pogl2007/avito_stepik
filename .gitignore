@@ -1,0 +1,10 @@
+# Never commit chat datasets or generated outputs
+data/
+output/
+*.csv
+*.zip
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.venv/
+venv/
