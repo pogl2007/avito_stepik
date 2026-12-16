@@ -88,6 +88,14 @@ WORD_CAND_RE = re.compile(
     re.IGNORECASE,
 )
 
+# PII / system placeholder tags like <PERSON_NAME-#0>, <PHONE-#0>, <ADDRESS_HOUSE-#0>
+PII_TAG_RE = re.compile(r"<[A-Z0-9_]+-#\d+>")
+
+# Prefix magnitude + number: e.g. "тысяч 5", "тыс 10", "миллиона 2"
+PREFIX_MAG_RE = re.compile(
+    rf"(?<![а-яёa-z0-9])(?:тысяч[аиу]?|тыс\.?|тыщ|миллион(?:а|ов)?|млн\.?){_SP}+\d+(?:[.,]\d+)?(?![а-яёa-z0-9])",
+    re.IGNORECASE,
+)
 # Standalone small/round word numbers only in strong price contexts (checked via regex)
 STANDALONE_WORD_PRICE_RE = re.compile(
     r"(?:за|до|максимум|бюджет|отдам|заберу|готов\w*)\s+(" + _WORD_NUM + r")(?![а-яёa-z0-9])",
@@ -173,9 +181,15 @@ def extract_candidates(messages: List[dict]) -> List[Candidate]:
         text = messages[msg_idx]["text"]
         b_idx = buyer_pos_map[msg_idx]
         seen_spans = set()
+        pii_ranges = [(pm.start(), pm.end()) for pm in PII_TAG_RE.finditer(text)]
+
+        def _overlaps_pii(s: int, e: int) -> bool:
+            return any(not (e <= ps or s >= pe) for ps, pe in pii_ranges)
 
         # 1. Digit-based candidates
         for m in DIGIT_CAND_RE.finditer(text):
+            if _overlaps_pii(m.start(), m.end()):
+                continue
             num_part = m.group(1)
             suf_part = m.group(2) or ""
             full_start, full_end = m.start(), m.end()
@@ -268,6 +282,35 @@ def extract_candidates(messages: List[dict]) -> List[Candidate]:
                         has_digit=any(ch.isdigit() for ch in sp),
                         has_suffix=True,
                         is_variant=False,
+                    )
+                )
+
+        # 1c. Prefix magnitude + number (e.g. "тысяч 5", "тыс 10")
+        for m in PREFIX_MAG_RE.finditer(text):
+            if _overlaps_pii(m.start(), m.end()):
+                continue
+            s_start, s_end = m.start(), m.end()
+            key = (s_start, s_end)
+            if key not in seen_spans:
+                seen_spans.add(key)
+                sp = text[s_start:s_end]
+                nums = re.findall(r"\d+(?:[.,]\d+)?", sp)
+                base_v = float(nums[0].replace(",", ".")) if nums else 1.0
+                mult = 1_000_000.0 if ("милл" in sp.lower() or "млн" in sp.lower()) else 1_000.0
+                cands.append(
+                    Candidate(
+                        span=sp,
+                        msg_idx=msg_idx,
+                        total_msgs=total_msgs,
+                        buyer_msg_idx=b_idx,
+                        total_buyer_msgs=total_buyer_msgs,
+                        start=s_start,
+                        end=s_end,
+                        msg_text=text,
+                        num_value=base_v * mult,
+                        has_digit=True,
+                        has_suffix=True,
+                        is_variant=True,
                     )
                 )
 

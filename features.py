@@ -75,6 +75,17 @@ BUYOUT_SELLER_RE = re.compile(
     r"какой\s+пробег|состояние\s+кузова|за\s+обе\s+\d|откажусь)",
     re.IGNORECASE,
 )
+# Buyer quoting/questioning the listing's price rather than offering their own
+LISTING_QUOTE_RE = re.compile(
+    r"(?:написано|указан\w*|в\s+объявлени\w*|объявление\s+фейк|фейк\?|чем\s+аргументирован\w*|"
+    r"почему\s+такая\s+цена|это\s+цена\s+за|цена\s+в\s+какой\s+валюте|сумма\s+за\s+\d|цена\s+актуальн\w*)",
+    re.IGNORECASE,
+)
+TIME_MEET_LEFT_RE = re.compile(r"(?:после|к|в|с|около|часов\s+в)\s*$", re.IGNORECASE)
+TIME_MEET_RIGHT_RE = re.compile(
+    r"^\s*(?:сегодня|завтра|вечера|утра|дня|час\w*|посмотреть|приех\w*|заех\w*|подойт\w*|глянуть)",
+    re.IGNORECASE,
+)
 CURRENCY_AFTER_RE = re.compile(
     r"^\s*(?:₽|руб\w*|тыс\w*|тыщ\w*|млн\w*|миллион\w*|лям\w*|т\.?\s*р\.?|тр\b|р\.?\b|к\b|k\b|\$|€)",
     re.IGNORECASE,
@@ -203,6 +214,7 @@ def build_datasets(rows: List[dict], has_target: bool = True) -> Tuple[pd.DataFr
         is_buyout_buyer = int(bool(BUYOUT_BUYER_RE.search(buyer_all_text)))
         is_buyout_seller = int(bool(BUYOUT_SELLER_RE.search(seller_all_text)))
         is_buyout_both = int(is_buyout_buyer and is_buyout_seller)
+        listing_quote_chat = int(bool(LISTING_QUOTE_RE.search(buyer_all_text)))
         span_counts: Dict[str, int] = {}
         start_lengths: Dict[Tuple[int, int], List[int]] = {}
         for c in cands:
@@ -305,6 +317,13 @@ def build_datasets(rows: List[dict], has_target: bool = True) -> Tuple[pd.DataFr
 
             inf_val = inferred_vals[c_idx]
             large_num_with_mag = int(raw_num >= 10000 and (has_tys or has_mln or has_k))
+            listing_quote_msg = int(bool(LISTING_QUOTE_RE.search(txt)))
+            is_time_meeting = int(
+                1 <= c.num_value <= 24
+                and not c.has_suffix
+                and (bool(TIME_MEET_LEFT_RE.search(left_25)) and bool(TIME_MEET_RIGHT_RE.search(right_25)))
+            )
+            starts_with_word = int(bool(c.span) and c.span[0].isalpha())
 
             label = int(c.span == target) if has_target else -1
 
@@ -326,6 +345,10 @@ def build_datasets(rows: List[dict], has_target: bool = True) -> Tuple[pd.DataFr
                     "is_buyout_buyer": is_buyout_buyer,
                     "is_buyout_seller": is_buyout_seller,
                     "is_buyout_both": is_buyout_both,
+                    "listing_quote_chat": listing_quote_chat,
+                    "listing_quote_msg": listing_quote_msg,
+                    "is_time_meeting": is_time_meeting,
+                    "starts_with_word": starts_with_word,
                     "log_raw_num": math.log1p(max(raw_num, 0.0)),
                     "n_digits": n_digits,
                     "span_len": len(c.span),
