@@ -1,8 +1,18 @@
-# Never commit chat datasets or generated outputs
+# Never commit chat datasets, secrets, weights, or generated outputs
+.env
+.env.*
+certs/
 data/
 output/
+models/
+checkpoints/
 *.csv
+*.jsonl
+*.parquet
 *.zip
+*.pt
+*.bin
+*.safetensors
 __pycache__/
 *.pyc
 .ipynb_checkpoints/
