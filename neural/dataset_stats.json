@@ -1,0 +1,33 @@
+{
+  "train_total_dialogs": 19876,
+  "train_candidate_dialogs": 12308,
+  "train_zero_cand_sampled": 1500,
+  "sft_base_count": 13808,
+  "synth_services_verified": 142,
+  "sft_aug_count": 14092,
+  "dpo_pairs_count": 2600,
+  "dpo_by_vertical": {
+    "Services": 985,
+    "Realty": 472,
+    "Transport": 598,
+    "Goods": 545
+  },
+  "dpo_by_type": {
+    "hard_negative_vs_false_span": 1229,
+    "gold_span_vs_wrong_candidate": 1204,
+    "synth_services_hard_neg": 91,
+    "synth_services_pos": 51,
+    "services_recall_vs_false_none": 25
+  },
+  "best_fit_packing_1024": {
+    "num_items": 14092,
+    "max_seq_len": 1024,
+    "total_tokens_est": 5236541,
+    "naive_batches": 14092,
+    "packed_bins": 6281,
+    "speedup_ratio": 2.24,
+    "naive_efficiency_pct": 36.29,
+    "best_fit_efficiency_pct": 81.42,
+    "padding_waste_reduction_pp": 45.13
+  }
+}

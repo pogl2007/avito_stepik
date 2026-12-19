@@ -1,0 +1,27 @@
+{
+  "generator_model": "GigaChat-2-Max",
+  "judge_model": "GigaChat-2-Pro",
+  "tls_verification": "Russian Trusted Root CA (gu-st.ru)",
+  "counts": {
+    "raw_generated": 187,
+    "gen_batch_errors": 2,
+    "passed_deterministic": 149,
+    "reject_trivial_negative_no_candidates": 10,
+    "reject_bad_msg_schema": 2,
+    "reject_target_not_in_candidate_extractor": 21,
+    "reject_target_not_substring_of_buyer": 5,
+    "passed_llm_judge": 142,
+    "reject_llm_judge": 7
+  },
+  "verified_by_scenario": {
+    "hard_neg_dimensions_time": 36,
+    "hard_neg_reversed_buyout": 29,
+    "hard_neg_quote_seller_price": 26,
+    "pos_bargain_counteroffer": 23,
+    "pos_progressive_max": 22,
+    "pos_structured_brief": 6
+  },
+  "total_verified": 142,
+  "pos_count": 51,
+  "hard_neg_count": 91
+}
